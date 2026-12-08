@@ -170,7 +170,14 @@ export default function AdminApp() {
 
   const currentTitle = screen === 'Website' ? 'Website text & contacts' : screen
   const content = screen === 'Home'
-    ? <HomeScreen token={token} onUnauthorized={handleUnauthorized} onOrders={(filters) => selectScreen('Orders', filters)} onProducts={() => selectScreen('Products', { lowStock: true })} onEnquiries={() => selectScreen('Enquiries', { status: 'New' })} />
+    ? <HomeScreen
+        token={token}
+        onUnauthorized={handleUnauthorized}
+        onOrders={(filters) => selectScreen('Orders', filters)}
+        onProducts={() => selectScreen('Products')}
+        onLowStockProducts={() => selectScreen('Products', { lowStock: true })}
+        onEnquiries={() => selectScreen('Enquiries', { status: 'New' })}
+      />
     : screen === 'Orders'
       ? <OrdersScreen token={token} onUnauthorized={handleUnauthorized} initialFilter={orderFilter} />
       : screen === 'Products'
@@ -303,12 +310,14 @@ function HomeScreen({
   onUnauthorized,
   onOrders,
   onProducts,
+  onLowStockProducts,
   onEnquiries,
 }: {
   token: string
   onUnauthorized: () => void
   onOrders: (filters: OrderFilter) => void
   onProducts: () => void
+  onLowStockProducts: () => void
   onEnquiries: () => void
 }) {
   const [data, setData] = useState<DashboardData | null>(null)
@@ -334,7 +343,7 @@ function HomeScreen({
   const cards = [
     { title: "Today's sales", value: formatPrice(data.today_sales), note: 'Paid orders today', icon: ArrowUpRight, onClick: () => onOrders({ today: true, payment: 'Paid' }) },
     { title: 'Pending orders', value: String(data.pending_orders), note: 'Need your attention', icon: ClipboardList, onClick: () => onOrders({ status: 'Pending' }) },
-    { title: 'Low stock', value: String(data.low_stock_products), note: 'Sizes with fewer than 20 left', icon: Package, onClick: onProducts },
+    { title: 'Low stock', value: String(data.low_stock_products), note: 'Sizes with fewer than 20 left', icon: Package, onClick: onLowStockProducts },
     { title: 'New enquiries', value: String(data.new_enquiries), note: 'Waiting for a reply', icon: MessageCircle, onClick: onEnquiries },
   ]
 
@@ -366,7 +375,7 @@ function HomeScreen({
           <div className="card-heading"><div><h3>Stock watch</h3><p>Sizes that may need a restock</p></div><button className="text-button" onClick={onProducts}>View products <ChevronRight size={17} /></button></div>
           {data.low_stock_items.length ? (
             <div className="compact-list">{data.low_stock_items.slice(0, 5).map((item) => (
-              <button className="compact-row" key={item.id} onClick={onProducts}>
+              <button className="compact-row" key={item.id} onClick={onLowStockProducts}>
                 <span><strong>{item.name}</strong><small>{item.weight}</small></span><b className="stock-low">{item.stock} left</b>
               </button>
             ))}</div>

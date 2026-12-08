@@ -1,6 +1,8 @@
 import pytest
 from fastapi.testclient import TestClient
 from app.main import app, require_admin, validate_production_config
+from app.database.session import SessionLocal
+from app.models.models import SchoolEnquiry
 
 client = TestClient(app)
 
@@ -22,8 +24,22 @@ def test_school_enquiry_validation():
         "phone": "9999999999", "email": "test@example.com",
         "location": "Kochi", "student_count": 50, "message": "Workshop"
     })
-    assert response.status_code == 200
-    assert response.json()["status"] == "received"
+    try:
+        assert response.status_code == 200
+        assert response.json()["status"] == "received"
+    finally:
+        enquiry_id = response.json().get("id") if response.status_code == 200 else None
+        if enquiry_id is not None:
+            db = SessionLocal()
+            try:
+                db.query(SchoolEnquiry).filter_by(
+                    id=enquiry_id,
+                    school_name="Test School",
+                    contact_person="Test Person",
+                ).delete(synchronize_session=False)
+                db.commit()
+            finally:
+                db.close()
 
 def test_admin_requires_authentication():
     response = client.get("/api/admin/dashboard")
